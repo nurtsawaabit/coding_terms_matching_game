@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coding Terms Matching Game</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .terms-section, .definitions-section {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .term-item, .definition-item {
+            background: white;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border: 2px solid #cbd5e0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .term-item {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            border-color: #3182ce;
+        }
+
+        .term-item:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(66, 153, 225, 0.4);
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        .term-item.dragging {
+            opacity: 0.8;
+            transform: rotate(8deg) scale(1.1);
+            box-shadow: 0 20px 40px rgba(66, 153, 225, 0.6);
+            z-index: 1000;
+        }
+
+        .definition-item {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .definition-item:hover {
+            border-color: #4299e1;
+            background: #ebf8ff;
+            transform: translateX(5px);
+        }
+
+        .definition-item.drag-over {
+            border-color: #38a169;
+            background: #f0fff4;
+            border-style: dashed;
+            animation: pulse 0.3s ease-in-out infinite;
+            transform: scale(1.02);
+        }
+
+        .definition-item.matched {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            border-color: #38a169;
+            animation: bounce 0.6s ease-out, glow 2s ease-in-out infinite;
+        }
+
+        .definition-item.incorrect {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            color: white;
+            border-color: #e53e3e;
+            animation: shake 0.5s ease-in-out, flash 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+            20%, 40%, 60%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-15px); }
+            60% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(72, 187, 120, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(72, 187, 120, 0.8), 0 0 35px rgba(72, 187, 120, 0.6); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1) rotate(180deg); }
+        }
+
+        @keyframes confetti {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-150px) rotate(720deg); opacity: 0; }
+        }
+
+        @keyframes celebration {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.1) rotate(-5deg); }
+            50% { transform: scale(1.2) rotate(5deg); }
+            75% { transform: scale(1.1) rotate(-2deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .sparkle-effect {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            pointer-events: none;
+            animation: sparkle 0.8s ease-out;
+            z-index: 1000;
+        }
+
+        .sparkle-effect::before {
+            content: '✨';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            pointer-events: none;
+            animation: confetti 2s ease-out forwards;
+            z-index: 1000;
+        }
+
+        .matched-term {
+            background: #38a169;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-right: 10px;
+            display: inline-block;
+            animation: bounce 0.5s ease-out;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            animation: pulse 0.3s ease-in-out;
+        }
+
+        .btn:active {
+            transform: translateY(-1px) scale(1.02);
+            animation: celebration 0.6s ease-out;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .result-panel {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-panel.show {
+            display: block;
+            animation: slideIn 0.8s ease-out, celebration 1s ease-out 0.5s;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(50px) scale(0.8); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .score {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .feedback {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Coding Terms Matching Game</h1>
+            <p>Drag the terms from the left and drop them on their correct definitions on the right!</p>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="checkAnswers()" id="checkBtn">Check Answers</button>
+            <button class="btn" onclick="resetGame()">Reset Game</button>
+        </div>
+
+        <div class="game-area">
+            <div class="terms-section">
+                <div class="section-title">📝 Terms</div>
+                <div class="term-item" draggable="true" data-term="algorithm">Algorithm</div>
+                <div class="term-item" draggable="true" data-term="debug">Debug</div>
+                <div class="term-item" draggable="true" data-term="variable">Variable</div>
+                <div class="term-item" draggable="true" data-term="loop">Loop</div>
+                <div class="term-item" draggable="true" data-term="condition">Condition</div>
+                <div class="term-item" draggable="true" data-term="decomposition">Decomposition</div>
+                <div class="term-item" draggable="true" data-term="pattern-recognition">Pattern Recognition</div>
+                <div class="term-item" draggable="true" data-term="abstraction">Abstraction</div>
+                <div class="term-item" draggable="true" data-term="bug/error">Bug/Error</div>
+                <div class="term-item" draggable="true" data-term="computational-thinking">Computational Thinking</div>
+            </div>
+
+            <div class="definitions-section">
+                <div class="section-title">📖 Definitions</div>
+                <div class="definition-item" data-definition="computational-thinking">
+                    <span class="definition-text">a. Problem-solving process logically to find clear and effective solutions.</span>
+                </div>
+                <div class="definition-item" data-definition="variable">
+                    <span class="definition-text">b. A container for storing data</span>
+                </div>
+                <div class="definition-item" data-definition="abstraction">
+                    <span class="definition-text">c. Focusing on important details while ignoring unnecessary ones</span>
+                </div>
+                <div class="definition-item" data-definition="debug">
+                    <span class="definition-text">d. To fix an error in a program</span>
+                </div>
+                <div class="definition-item" data-definition="loop">
+                    <span class="definition-text">e. A repetition of an action</span>
+                </div>
+                <div class="definition-item" data-definition="pattern-recognition">
+                    <span class="definition-text">f. Finding similarities and trends in data or problems</span>
+                </div>
+                <div class="definition-item" data-definition="algorithm">
+                    <span class="definition-text">g. A step-by-step way to solve a problem</span>
+                </div>
+                <div class="definition-item" data-definition="decomposition">
+                    <span class="definition-text">h. Breaking down complex problems into smaller parts</span>
+                </div>
+                <div class="definition-item" data-definition="condition">
+                    <span class="definition-text">i. A statement that controls a decision</span>
+                </div>
+                <div class="definition-item" data-definition="bug/error">
+                    <span class="definition-text">j. A mistake in a program that causes it to work incorrectly</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel">
+            <div class="score" id="scoreText"></div>
+            <div class="feedback" id="feedbackText"></div>
+            <div id="detailedResults"></div>
+        </div>
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let matches = {};
+        let gameCompleted = false;
+
+        // Correct answers
+        const correctAnswers = {
+            'algorithm': 'algorithm',
+            'debug': 'debug',
+            'variable': 'variable',
+            'loop': 'loop',
+            'condition': 'condition',
+            'decomposition': 'decomposition',
+            'pattern-recognition': 'pattern-recognition',
+            'abstraction': 'abstraction',
+            'bug/error': 'bug/error',
+            'computational-thinking': 'computational-thinking'
+        };
+
+        // Initialize drag and drop functionality
+        function initializeDragAndDrop() {
+            const terms = document.querySelectorAll('.term-item');
+            const definitions = document.querySelectorAll('.definition-item');
+
+            terms.forEach(term => {
+                term.addEventListener('dragstart', handleDragStart);
+                term.addEventListener('dragend', handleDragEnd);
+            });
+
+            definitions.forEach(definition => {
+                definition.addEventListener('dragover', handleDragOver);
+                definition.addEventListener('drop', handleDrop);
+                definition.addEventListener('dragenter', handleDragEnter);
+                definition.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            createSparkleEffect(this);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            draggedElement = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            this.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            
+            if (draggedElement) {
+                const termKey = draggedElement.dataset.term;
+                const definitionKey = this.dataset.definition;
+                
+                // Remove any existing match for this definition
+                Object.keys(matches).forEach(key => {
+                    if (matches[key] === definitionKey) {
+                        delete matches[key];
+                    }
+                });
+                
+                // Add new match
+                matches[termKey] = definitionKey;
+                
+                // Update visual feedback
+                updateDefinitionDisplay(this, draggedElement.textContent);
+                
+                // Hide the dragged term
+                draggedElement.style.opacity = '0.3';
+                draggedElement.style.pointerEvents = 'none';
+                
+                // Create drop effect
+                createDropEffect(this);
+                
+                // Reset result panel
+                document.getElementById('resultPanel').classList.remove('show');
+                gameCompleted = false;
+            }
+        }
+
+        function updateDefinitionDisplay(definitionElement, termText) {
+            const existingTerm = definitionElement.querySelector('.matched-term');
+            if (existingTerm) {
+                existingTerm.remove();
+            }
+            
+            const termSpan = document.createElement('span');
+            termSpan.className = 'matched-term';
+            termSpan.textContent = termText;
+            
+            definitionElement.insertBefore(termSpan, definitionElement.firstChild);
+            definitionElement.classList.remove('matched', 'incorrect');
+        }
+
+        function createSparkleEffect(element) {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'sparkle-effect';
+            
+            const rect = element.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            
+            sparkle.style.left = (rect.left - containerRect.left + rect.width/2) + 'px';
+            sparkle.style.top = (rect.top - containerRect.top + rect.height/2) + 'px';
+            
+            document.querySelector('.container').appendChild(sparkle);
+            
+            setTimeout(() => sparkle.remove(), 800);
+        }
+
+        function createDropEffect(element) {
+            createSparkleEffect(element);
+            
+            // Add multiple sparkles around the drop area
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const sparkle = document.createElement('div');
+                    sparkle.className = 'sparkle-effect';
+                    
+                    const rect = element.getBoundingClientRect();
+                    const containerRect = document.querySelector('.container').getBoundingClientRect();
+                    
+                    sparkle.style.left = (rect.left - containerRect.left + Math.random() * rect.width) + 'px';
+                    sparkle.style.top = (rect.top - containerRect.top + Math.random() * rect.height) + 'px';
+                    
+                    document.querySelector('.container').appendChild(sparkle);
+                    
+                    setTimeout(() => sparkle.remove(), 800);
+                }, i * 200);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd', '#98d8c8'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti-piece';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = Math.random() * window.innerWidth + 'px';
+                    confetti.style.top = window.innerHeight + 'px';
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 2000);
+                }, i * 50);
+            }
+        }
+
+        function checkAnswers() {
+            if (Object.keys(matches).length === 0) {
+                alert('Please make some matches first!');
+                return;
+            }
+
+            let correctCount = 0;
+            const totalQuestions = Object.keys(correctAnswers).length;
+            let detailedResults = [];
+
+            // Check each match
+            Object.keys(correctAnswers).forEach(term => {
+                const userAnswer = matches[term];
+                const correctAnswer = correctAnswers[term];
+                const isCorrect = userAnswer === correctAnswer;
+                
+                if (isCorrect) correctCount++;
+                
+                // Update visual feedback
+                const definitionElement = document.querySelector(`[data-definition="${userAnswer}"]`);
+                if (definitionElement) {
+                    definitionElement.classList.remove('matched', 'incorrect');
+                    definitionElement.classList.add(isCorrect ? 'matched' : 'incorrect');
+                    
+                    if (isCorrect) {
+                        setTimeout(() => createSparkleEffect(definitionElement), 100);
+                    }
+                }
+                
+                // Prepare detailed results
+                if (userAnswer) {
+                    detailedResults.push({
+                        term: term,
+                        correct: isCorrect,
+                        userAnswer: userAnswer
+                    });
+                }
+            });
+
+            // Calculate score
+            const percentage = Math.round((correctCount / totalQuestions) * 100);
+            
+            // Show results with celebration
+            showResults(correctCount, totalQuestions, percentage, detailedResults);
+            
+            // Create confetti for good scores
+            if (percentage >= 70) {
+                setTimeout(() => createConfetti(), 500);
+            }
+            
+            gameCompleted = true;
+        }
+
+        function showResults(correct, total, percentage, details) {
+            const resultPanel = document.getElementById('resultPanel');
+            const scoreText = document.getElementById('scoreText');
+            const feedbackText = document.getElementById('feedbackText');
+            const detailedResults = document.getElementById('detailedResults');
+            
+            scoreText.textContent = `${correct}/${total} (${percentage}%)`;
+            
+            let feedback = '';
+            if (percentage === 100) {
+                feedback = '🎉 Perfect! You got all the matches correct!';
+            } else if (percentage >= 80) {
+                feedback = '👏 Great job! You\'re doing really well!';
+            } else if (percentage >= 60) {
+                feedback = '👍 Good effort! Keep practicing!';
+            } else {
+                feedback = '💪 Keep trying! You\'ll get better with practice!';
+            }
+            
+            feedbackText.textContent = feedback;
+            
+            // Show detailed results
+            let detailsHTML = '<div style="margin-top: 15px; text-align: left;">';
+            details.forEach(result => {
+                const icon = result.correct ? '✅' : '❌';
+                const termName = result.term.charAt(0).toUpperCase() + result.term.slice(1);
+                detailsHTML += `<div style="margin: 5px 0;">${icon} ${termName}</div>`;
+            });
+            detailsHTML += '</div>';
+            
+            detailedResults.innerHTML = detailsHTML;
+            resultPanel.classList.add('show');
+        }
+
+        function resetGame() {
+            // Reset matches
+            matches = {};
+            gameCompleted = false;
+            
+            // Reset all terms with animation
+            const terms = document.querySelectorAll('.term-item');
+            terms.forEach((term, index) => {
+                setTimeout(() => {
+                    term.style.opacity = '1';
+                    term.style.pointerEvents = 'auto';
+                    term.style.animation = 'bounce 0.5s ease-out';
+                    setTimeout(() => term.style.animation = '', 500);
+                }, index * 100);
+            });
+            
+            // Reset all definitions
+            const definitions = document.querySelectorAll('.definition-item');
+            definitions.forEach(definition => {
+                const matchedTerm = definition.querySelector('.matched-term');
+                if (matchedTerm) {
+                    matchedTerm.remove();
+                }
+                definition.classList.remove('matched', 'incorrect', 'drag-over');
+            });
+            
+            // Hide results
+            document.getElementById('resultPanel').classList.remove('show');
+            
+            // Create reset sparkles
+            setTimeout(() => {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => createSparkleEffect(document.querySelector('.header h1')), i * 100);
+                }
+            }, 300);
+        }
+
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDragAndDrop();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98cf3176750a7550',t:'MTc2MDE5NDQ3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
